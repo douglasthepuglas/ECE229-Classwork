@@ -56,10 +56,7 @@ int main(int argc, char *argv[]) {
     // #endif
 
     printf("file_size: %ld\n", file_size);
-    size_t fread_result = fread(cursor, sizeof(char), file_size, src);
-    printf("fread result: %zu\n", fread_result);
-    printf("last char: [%d]\n", (int)cursor[file_size - 1]);
-    printf("null term: [%d]\n\n", (int)cursor[file_size]);
+    fread(cursor, sizeof(char), file_size, src);
     cursor[file_size] = '\0';
 
     fclose(src);
@@ -92,14 +89,14 @@ int main(int argc, char *argv[]) {
     // Finally, the main loop
     while (1) {
         // This is done before the line is stripped
-        printf("Line number: [%d]\n", line_number);
+        // printf("Line number: [%d]\n", line_number);
         instruction_type type_flag;
 
         if (cursor == NULL || *cursor == '\0') {
-            printf("Cursor is bleh.\n");
+            // printf("Cursor is bleh.\n");
             break;
         }
-        printf("top of loop, cursor: [%c]\n", *cursor);
+        // printf("top of loop, cursor: [%c]\n", *cursor);
 
         if (isalpha(*cursor)) {
             cursor = extract_string(cursor, buffer);
@@ -108,24 +105,24 @@ int main(int argc, char *argv[]) {
                 break;
             }
 
-            printf("Char at check: [%c]\nCursor position in file: [%d]\n", *cursor, (int)(cursor - program));
+            // printf("Char at check: [%c]\nCursor position in file: [%d]\n", *cursor, (int)(cursor - program));
 
-            printf("Current buffer: %s\n", buffer);
+            // printf("Current buffer: %s\n", buffer);
             if (*cursor == ':') {
                 type_flag = LABEL;
 
-                // Put label name into buffer
+                // Put label name into table
                 int char_overflow = snprintf(label_table[num_labels].name, //...
                                     MAX_COM_LEN, "%s", buffer);
-                printf("Overflow value: [%d]\n", char_overflow); 
-                printf("Buffer: [%s]\n", buffer);
+                // printf("Overflow value: [%d]\n", char_overflow); 
+                // printf("Buffer: [%s]\n", buffer);
                 if (char_overflow > MAX_COM_LEN - 1) {
                     printf("Error: Line %d: Label name cannot exceed %d characters.\n", line_number, MAX_COM_LEN);
                     exit(EXIT_FAILURE);
                 }
 
                 label_table[num_labels].location = program_counter;
-                printf("Label name: %s\n", label_table[num_labels].name);
+                // printf("Label name: %s\n", label_table[num_labels].name);
                 ++program_counter;  
                 ++num_labels;
                 // label table [n] or symbol table [n] and location populated. This section is done
@@ -135,13 +132,22 @@ int main(int argc, char *argv[]) {
                 cursor = strip(cursor);
                 ++cursor;
                 cursor = strip(cursor);
-                printf("cursor before function call: [%c]\n", *cursor);
+                // printf("cursor before function call: [%c]\n", *cursor);
                 uint16_t *next;
                 uint16_t **new_cursor = &next; // Passed to function so function can 
                                                // return more than one value
                 uint16_t val_extracted = extract_value(cursor, new_cursor);
-                printf("Extracted Value: [%d]\n", val_extracted);
-                printf("cursor after function call: [%c]\n", *cursor);
+                // printf("Extracted Value: [%d]\n", val_extracted);
+                // printf("cursor after function call: [%c]\n", *cursor);
+                
+                // Put symbol name into table
+                int char_overflow = snprintf(symbol_table[num_symbols].name, //...
+                                    MAX_COM_LEN, "%s", buffer);
+                if (char_overflow > MAX_COM_LEN - 1) {
+                    printf("Error: Line %d: Symbol name cannot exceed %d characters.\n", line_number, MAX_COM_LEN);
+                    exit(EXIT_FAILURE);
+                }
+                
             }
 
             cursor = find(cursor, LINE);
@@ -150,23 +156,14 @@ int main(int argc, char *argv[]) {
         } else {
             break;
         }
-
-    //     #ifdef DEBUG
-    //     printf("%c\n", *cursor);
-    //     #endif 
-
-    //     else {
-    //         cursor = strip(cursor);
-    //         if (!isalpha(*cursor)) {
-    //             //directive!!               
-    //         } else {
-    //             cursor = extract_string(cursor, buffer);
-
-
-    //         }
-    //     ++line_number;
     }
-    
+
+/*==Clean up memory====================================================*/
+    free(program);
+    free(inst_table);
+    free(label_table);
+    free(symbol_table);
+
     return 0;
 }
 

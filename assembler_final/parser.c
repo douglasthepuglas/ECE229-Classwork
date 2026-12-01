@@ -33,7 +33,7 @@ char *find(char *_cursor, find_type mode) {
                 ++_cursor;
             }
 
-            printf("Cursor char after finding newline: [%c]\n", *_cursor); 
+            // printf("Cursor char after finding newline: [%c]\n", *_cursor); 
             if (*_cursor != '\0') {
                 return (_cursor);
             }
@@ -94,9 +94,9 @@ uint16_t extract_value(char *cursor, uint16_t **new_cursor) {
     int count = 0;
     char str_value_buffer[MAX_COM_LEN];
 
-    #ifdef DEBUG
-    printf("tmp_cursor on entry to while: [%s]\n", tmp_cursor);
-    #endif
+    // #ifdef DEBUG
+    // printf("tmp_cursor on entry to while: [%s]\n", tmp_cursor);
+    // #endif
     while (isxdigit((unsigned char)*tmp_cursor)) {
         ++tmp_cursor;
         ++count;
@@ -112,9 +112,9 @@ uint16_t extract_value(char *cursor, uint16_t **new_cursor) {
     str_value_buffer[count] = '\0';
     // Terminated value string should now be in buffer.
 
-    #ifdef DEBUG
-    printf("%d\n\n", count);
-    #endif
+    // #ifdef DEBUG
+    // printf("%d\n\n", count);
+    // #endif
     uint16_t val_extracted;
     int number_base = 10; // Default in case of decimal
     switch (*cursor) {
@@ -130,7 +130,7 @@ uint16_t extract_value(char *cursor, uint16_t **new_cursor) {
             return(EXIT_FAILURE);
         }
     }
-    printf("str_value_buffer contents: [%s]\n\n", str_value_buffer);
+    // printf("str_value_buffer contents: [%s]\n\n", str_value_buffer);
     val_extracted = strtol(str_value_buffer, NULL, number_base);
 
     *new_cursor = (uint16_t *)(cursor + count + 1);
