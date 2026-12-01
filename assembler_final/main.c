@@ -14,7 +14,7 @@ int main(int argc, char *argv[]) {
 
     // Pointer to program start declared later as const; MUST HOLD ONTO THIS
     long     file_size;
-    char     buffer[MAX_COM_LEN];
+    char     buffer[MAX_COM_LEN]; // common buffer
     int      line_number = 1;
     uint16_t program_counter = 0x8000;
 
@@ -25,7 +25,11 @@ int main(int argc, char *argv[]) {
     symbol *symbol_table = malloc(symbols_max * sizeof(symbol));
     label  *label_table  = malloc(labels_max * sizeof(label));
     int     num_symbols  = 0; // keep track of numbers of each to know when full
-    int     num_labels   = 0;
+    int     num_labels   = 0; // (cont) and indices in list
+
+    // Working instruction buffer to be passed as po
+    instruction instruction_buffer_location;
+    instruction *instruction_buffer = &instruction_buffer_location;
 
     // Error?
     if (argc == 1) {
@@ -55,7 +59,7 @@ int main(int argc, char *argv[]) {
     // }
     // #endif
 
-    printf("file_size: %ld\n", file_size);
+    printf("File_size: %ld\n", file_size);
     fread(cursor, sizeof(char), file_size, src);
     cursor[file_size] = '\0';
 
@@ -93,13 +97,13 @@ int main(int argc, char *argv[]) {
         instruction_type type_flag;
 
         if (cursor == NULL || *cursor == '\0') {
-            // printf("Cursor is bleh.\n");
+            printf("Cursor is bleh.\n");
             break;
         }
         // printf("top of loop, cursor: [%c]\n", *cursor);
 
         if (isalpha(*cursor)) {
-            cursor = extract_string(cursor, buffer);
+            cursor = extract_string(cursor, buffer, MAX_COM_LEN);
             if (cursor == NULL) {
                 printf("Error: line %d, Argument too long.\n", line_number);
                 break;
@@ -122,7 +126,7 @@ int main(int argc, char *argv[]) {
                 }
 
                 label_table[num_labels].location = program_counter;
-                // printf("Label name: %s\n", label_table[num_labels].name);
+                printf("Label name: %s\n", label_table[num_labels].name);
                 ++program_counter;  
                 ++num_labels;
                 // label table [n] or symbol table [n] and location populated. This section is done
@@ -146,23 +150,39 @@ int main(int argc, char *argv[]) {
                 if (char_overflow > MAX_COM_LEN - 1) {
                     printf("Error: Line %d: Symbol name cannot exceed %d characters.\n", line_number, MAX_COM_LEN);
                     exit(EXIT_FAILURE);
-                }
-                
+                }                
             }
 
             cursor = find(cursor, LINE);
             ++line_number;
             // printf("cursor [%c]\n", cursor);
-        } else {
-            break;
+
+        } else { // Line must have an opcode. Must be indented one space or tab
+            cursor = strip(cursor);
+            if (isalpha(*cursor)) {
+                instruction_buffer -> line_number = line_number;
+                cursor = extract_string(cursor, instruction_buffer -> mnemonic, MNEM_LEN);
+                if (cursor == NULL) {
+                    printf("Error: Line %d", line_number);
+                    break;
+                }
+
+                cursor = strip(cursor);
+                //printf("Cursor char after reading mnemonic: [%c]\n", *cursor);
+                break;
+
+            } else { // line is blank or a comment. Move past
+                cursor = find(cursor, LINE);
+                ++line_number;
+            }
         }
     }
 
-/*==Clean up memory====================================================*/
-    free(program);
-    free(inst_table);
-    free(label_table);
-    free(symbol_table);
+/* Clean up memory ====================================================*/
+    // free(program);
+    // free(inst_table);
+    // free(label_table);
+    // free(symbol_table);
 
     return 0;
 }

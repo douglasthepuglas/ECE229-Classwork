@@ -16,7 +16,6 @@ const instruction inst_table[] = {
     {.mnemonic = "LDA", .mode = MODE_ABSX, .opcode = 0XBD},
     {.mnemonic = "LDA", .mode = MODE_ABSY, .opcode = 0XB9},
     {.mnemonic = "LDA", .mode = MODE_INDX, .opcode = 0xA1},
-    {.mnemonic = "LDA", .mode = MODE_IMM,  .opcode = 0xA9},
 
 // Further values are placeholders until modified for more instructions
 //    instruction{.mnemonic = "LDA", .mode = MODE_IMM, .opcode = 0xA9},
@@ -64,11 +63,11 @@ char *strip(char *cursor) {
 // Dump the string for the operation/directive into buffer
 // Name will enter the same buffer pointer as supplied while 
 // function returns the pointer to keep track of location.
-char *extract_string(char *cursor, char *buffer) {
+char *extract_string(char *cursor, char *buffer, int size_buffer) {
     int length_string = 0; // No need to return
     char *temp_cursor = cursor;
     for (; isalpha(*temp_cursor); ++temp_cursor) {++length_string;}
-    if (length_string < MAX_COM_LEN) {
+    if (length_string < size_buffer) {
         for (int i = 0; i < length_string; ++i) {
             buffer[i] = cursor[i];
         }

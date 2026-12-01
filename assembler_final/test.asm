@@ -1,3 +1,6 @@
 APPLE = $fff0
-TEST:
 BANANA = $3f3f
+
+TEST:
+
+    LDA #$22

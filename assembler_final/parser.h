@@ -8,7 +8,10 @@
 
 #define MAX_COM_LEN 26  // Common longest length a label, symbol, or
                         // assembler directive name string can have 
-                        // assumes the line has been stripped.// including null (25 chars max)
+                        // assumes the line has been stripped.
+                        // including null (25 chars max)
+#define MNEM_LEN 4
+
 
 // Address modes used across all instructions
 // $00 and $0000 used purely as placeholder examples.
@@ -42,7 +45,7 @@ typedef enum {
 
 // Container for individual instructions
 typedef struct {
-    char mnemonic[4];
+    char mnemonic[MNEM_LEN];
     address_mode mode;
     uint8_t opcode;
     int line_number; /* Immutable instruction table leaves this blank;
@@ -85,7 +88,7 @@ char *find(char *cursor, find_type mode);
 
 char *strip(char *cursor);
 
-char *extract_string(char *cursor, char *buffer);
+char *extract_string(char *cursor, char *buffer, int size_buffer);
 
 uint16_t extract_value(char *cursor, uint16_t **new_cursor);
 
