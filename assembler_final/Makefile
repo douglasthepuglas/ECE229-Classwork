@@ -1,6 +1,12 @@
 CC     = gcc
 CFLAGS = -Wall -Wextra -std=c99
 
+ifeq ($(DEBUG), 1)
+    CFLAGS += -g -O0 -DDEBUG
+else
+    CFLAGS += -O2 -DNDEBUG
+endif
+
 assembler: main.o parser.o
 	$(CC) $(CFLAGS) main.o parser.o -o assembler
 

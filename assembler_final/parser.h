@@ -35,6 +35,11 @@ typedef enum {
                     // Starting w/ space means must be directive or
                     // instruction, while 
 
+typedef enum {
+    VALUE,
+    ADDRESS
+} arg_type;
+
 // Container for individual instructions
 typedef struct {
     char mnemonic[4];
@@ -53,7 +58,7 @@ typedef struct {
 // Labels
 typedef struct {
     char name[MAX_COM_LEN];
-    uint16_t location; // program counter where it appears.
+    uint16_t location;
 } label;
 
 // Union for pointer type directive.
@@ -81,5 +86,7 @@ char *find(char *cursor, find_type mode);
 char *strip(char *cursor);
 
 char *extract_string(char *cursor, char *buffer);
+
+uint16_t extract_value(char *cursor, uint16_t **new_cursor);
 
 #endif

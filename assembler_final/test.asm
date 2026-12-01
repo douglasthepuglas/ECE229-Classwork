@@ -1,4 +1,3 @@
-TEST = 3
-kalsdjf
-        3
-
+APPLE = $fff0
+TEST:
+BANANA = $3f3f
