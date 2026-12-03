@@ -10,7 +10,8 @@
                         // assembler directive name string can have 
                         // assumes the line has been stripped.
                         // including null (25 chars max)
-#define MNEM_LEN 4
+
+#define MNEM_LEN 4 // Length of a mnemonic.
 
 
 // Address modes used across all instructions
@@ -24,10 +25,18 @@ typedef enum {
     MODE_ABSX,  // absolute x           $0000,X
     MODE_ABSY,  // absolute y           $0000,Y
     MODE_IND,   // indirect             ($0000)
-    MODE_INDX,  // pre-inc indirect x   ($0000,x)   Worse DirectX?? Michaelsoft Binboes?
-    MODE_INDY,  // post-inc indirect y  ($0000,y)
+    MODE_INDX,  // pre-inc indirect x   ($00,x)   Worse DirectX?? Michaelsoft Binboes?
+    MODE_INDY,  // post-inc indirect y  ($00),y
     MODE_IMP,   // no operand
+    MODE_ERROR
 } address_mode;
+
+typedef enum {
+    BASE_HEX = 16,
+    BASE_BINARY = 2,
+    BASE_DECIMAL = 10,
+    BASE_ERROR = 0
+} base;
 
 typedef enum {
     OPERATION,
@@ -90,6 +99,10 @@ char *strip(char *cursor);
 
 char *extract_string(char *cursor, char *buffer, int size_buffer);
 
-uint16_t extract_value(char *cursor, uint16_t **new_cursor);
+char *determine_address_mode(char *cursor, instruction *instruction_buffer);
+
+int extract_value(char *cursor, char **new_cursor, base *output_base);
+
+int count_digits(char *cursor);
 
 #endif

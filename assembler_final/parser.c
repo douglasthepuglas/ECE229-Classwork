@@ -32,7 +32,6 @@ char *find(char *_cursor, find_type mode) {
                 ++_cursor;
             }
 
-            // printf("Cursor char after finding newline: [%c]\n", *_cursor); 
             if (*_cursor != '\0') {
                 return (_cursor);
             }
@@ -72,20 +71,32 @@ char *extract_string(char *cursor, char *buffer, int size_buffer) {
             buffer[i] = cursor[i];
         }
         buffer[length_string] = '\0';
-        //printf("%s", buffer);
         return cursor + length_string;
     }
     buffer = NULL;
     return NULL;
 }
 
-uint16_t extract_value(char *cursor, uint16_t **new_cursor) {
+int count_digits(char *cursor) {
+    int count = 0;
+    while (isxdigit((unsigned char)*cursor)) {
+        ++cursor;
+        ++count;
+        if (count > 16) {
+            return -1;
+        }
+    }
+
+    return count;
+}
+
+int extract_value(char *cursor, char **new_cursor, base *output_base) {
+    if (cursor == NULL) {
+        printf("died at top extract val.\n\n"); 
+    }
     char *tmp_cursor = cursor; 
     bool prefix = false;
 
-    // #ifdef DEBUG
-    // printf("first char: [%c] hex: %02x\n", *tmp_cursor, (unsigned char)*tmp_cursor);
-    // #endif
     if (!isxdigit((unsigned char)*tmp_cursor)) { 
         ++tmp_cursor; prefix = true;
     }
@@ -93,9 +104,6 @@ uint16_t extract_value(char *cursor, uint16_t **new_cursor) {
     int count = 0;
     char str_value_buffer[MAX_COM_LEN];
 
-    // #ifdef DEBUG
-    // printf("tmp_cursor on entry to while: [%s]\n", tmp_cursor);
-    // #endif
     while (isxdigit((unsigned char)*tmp_cursor)) {
         ++tmp_cursor;
         ++count;
@@ -111,30 +119,127 @@ uint16_t extract_value(char *cursor, uint16_t **new_cursor) {
     str_value_buffer[count] = '\0';
     // Terminated value string should now be in buffer.
 
-    // #ifdef DEBUG
-    // printf("%d\n\n", count);
-    // #endif
-    uint16_t val_extracted;
-    int number_base = 10; // Default in case of decimal
+
+    long val_extracted;
+    *output_base = BASE_DECIMAL; // Default in case of decimal
     switch (*cursor) {
         case '$': {
-            number_base = 16;
+            *output_base = BASE_HEX;
             break;
         }    
         case '%': {
-            number_base = 2;
+            *output_base = BASE_BINARY;
             break;
         }
-        default: {
-            return(EXIT_FAILURE);
+    }
+
+    val_extracted = strtol(str_value_buffer, NULL, *output_base);
+    if (val_extracted > 0xFFFF) {
+        return -1;
+    }
+
+    *new_cursor = (cursor + count + 1);
+
+    return (val_extracted);
+}
+
+char *determine_address_mode(char *cursor, instruction *instruction_buffer) {
+    char *temp_cursor; // This function calls extract value which requires a char**
+                       // to output a new cursor, but we want to keep the cursor 
+                       // at wherever it was passed in offset only by one char
+                       // if applicable (i.e. '#' or '(' )
+    int argument_val;
+    base argument_base;
+
+    // Check if no argument
+    if (!strchr("#%%$(", *cursor) && !isxdigit(*cursor)) {
+        instruction_buffer -> mode = MODE_IMP;
+        return cursor;
+    }
+
+    // Check if immediate
+    if (*cursor == '#') {
+        instruction_buffer -> mode = MODE_IMM;
+        ++cursor;
+        return cursor;
+    }
+
+    // Check if indirect
+    if (*cursor == '('){
+        ++cursor;
+        argument_val = extract_value(cursor, &temp_cursor, &argument_base);
+        if (argument_val < 0) {
+            return NULL;
+        }
+
+        if (argument_val > 0xFF) {
+            instruction_buffer -> mode = MODE_IND;
+            return cursor;
+        }
+
+        // cursor here can only be on a ',' or ')' unless error
+        // If comma, address mode can only be indirect x (i.e. ($00,x) )
+        if (*temp_cursor == ',') { 
+            instruction_buffer -> mode = MODE_INDX;
+            return cursor;
+        }
+
+        // Likewise, must be indirect y if '0' (i.e. ($00),y )
+        if (*temp_cursor == ')') {
+            instruction_buffer -> mode = MODE_INDY;
+            return cursor;
+        }
+
+        // If not valid indirect mode, return error.
+        printf("it bad");
+        return NULL;
+    }
+
+    // At this point, argument must start directly with a value
+    argument_val = extract_value(cursor, &temp_cursor, &argument_base);
+    if (argument_val <= 0) {
+        printf("died at arg_val check\n\n\n");
+        return NULL;
+    }
+
+    if (argument_val > 0xFF) {
+        if (*temp_cursor != ',' && strchr("\n \t", *temp_cursor)) {
+            instruction_buffer -> mode = MODE_ABS;
+            return cursor;
+        }
+
+        ++temp_cursor;
+        
+        switch (toupper(*temp_cursor)) {
+            case 'X': {
+                instruction_buffer -> mode = MODE_ABSX;
+                return cursor;
+            }
+
+            case 'Y': {
+                instruction_buffer -> mode = MODE_ABSY;
+                return cursor;
+            }
         }
     }
-    // printf("str_value_buffer contents: [%s]\n\n", str_value_buffer);
-    val_extracted = strtol(str_value_buffer, NULL, number_base);
 
-    *new_cursor = (uint16_t *)(cursor + count + 1);
-    //printf("%d\n", val_extracted);
-    return (val_extracted);
+    if (*temp_cursor == ',') {
+        switch (toupper(temp_cursor[1])) {
+            case 'X': {
+                instruction_buffer -> mode = MODE_ZPX;
+                return cursor;
+            }
+
+            case 'Y': {
+                instruction_buffer -> mode = MODE_ZPY;
+                return cursor;
+            }
+        }
+    }
+    instruction_buffer -> mode = MODE_ZP;
+    return cursor;
+    // Failsafe return error if program somehow reaches here.
+    return NULL;
 }
 
 // uint16_t 

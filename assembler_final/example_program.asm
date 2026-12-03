@@ -25,7 +25,7 @@ outer:
 inner:
       dey
       bne inner
-      dex
+      dex            ;
       bne outer
       rts
 

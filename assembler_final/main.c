@@ -31,6 +31,9 @@ int main(int argc, char *argv[]) {
     instruction instruction_buffer_location;
     instruction *instruction_buffer = &instruction_buffer_location;
 
+    base value_base_buffer;
+    base *value_base = &value_base_buffer;
+
     // Error?
     if (argc == 1) {
         printf("%s: missing file.\n", argv[0]);
@@ -65,7 +68,7 @@ int main(int argc, char *argv[]) {
 
     fclose(src);
 
-    const char *program = cursor; // Create permanent reference to prog start
+    char *program = cursor; // Create permanent reference to prog start
 
     // Print a few test chars to see if functions work
     // #ifdef DEBUG
@@ -102,6 +105,7 @@ int main(int argc, char *argv[]) {
         }
         // printf("top of loop, cursor: [%c]\n", *cursor);
 
+        // First check: is the first char in this line a label or symbol
         if (isalpha(*cursor)) {
             cursor = extract_string(cursor, buffer, MAX_COM_LEN);
             if (cursor == NULL) {
@@ -126,23 +130,31 @@ int main(int argc, char *argv[]) {
                 }
 
                 label_table[num_labels].location = program_counter;
-                printf("Label name: %s\n", label_table[num_labels].name);
                 ++program_counter;  
                 ++num_labels;
                 // label table [n] or symbol table [n] and location populated. This section is done
 
             } else {
                 type_flag = VALUE;
+                // cursor = determine_address_mode(cursor, instruction_buffer);
+                if (cursor == NULL) {
+                    printf("Error: Line %d. Invalid address mode.\n\n", line_number);
+                }
                 cursor = strip(cursor);
                 ++cursor;
                 cursor = strip(cursor);
-                // printf("cursor before function call: [%c]\n", *cursor);
-                uint16_t *next;
-                uint16_t **new_cursor = &next; // Passed to function so function can 
+                char *next;
+                char **new_cursor = &next; // Passed to function so function can 
                                                // return more than one value
-                uint16_t val_extracted = extract_value(cursor, new_cursor);
-                // printf("Extracted Value: [%d]\n", val_extracted);
-                // printf("cursor after function call: [%c]\n", *cursor);
+
+                // extract_value returns -1 if error, so catch that with int,
+                // then recast to uint16_t
+                int pre_val_extracted = extract_value(cursor, new_cursor, value_base);
+                if (pre_val_extracted < 0) {
+                    printf("Error: Line %d: Invalid argument\n", line_number);
+                    exit(EXIT_FAILURE);
+                } // Valid value recieved, safe to recast
+                uint16_t extracted_value = (uint16_t)pre_val_extracted;
                 
                 // Put symbol name into table
                 int char_overflow = snprintf(symbol_table[num_symbols].name, //...
@@ -155,9 +167,9 @@ int main(int argc, char *argv[]) {
 
             cursor = find(cursor, LINE);
             ++line_number;
-            // printf("cursor [%c]\n", cursor);
 
-        } else { // Line must have an opcode. Must be indented one space or tab
+        } else {    // Line must have an opcode or line is blank. 
+                    // Opcode must be indented one space or tab
             cursor = strip(cursor);
             if (isalpha(*cursor)) {
                 instruction_buffer -> line_number = line_number;
@@ -167,9 +179,12 @@ int main(int argc, char *argv[]) {
                     break;
                 }
 
+                char *next;
+                char **new_cursor = &next;
                 cursor = strip(cursor);
-                //printf("Cursor char after reading mnemonic: [%c]\n", *cursor);
-                break;
+                cursor = determine_address_mode(cursor, instruction_buffer);
+                int tmp = extract_value(cursor, new_cursor, value_base); // may change this wording
+                ++line_number;;
 
             } else { // line is blank or a comment. Move past
                 cursor = find(cursor, LINE);
@@ -178,7 +193,7 @@ int main(int argc, char *argv[]) {
         }
     }
 
-/* Clean up memory ====================================================*/
+/* Clean up memory ==================================================== */
     // free(program);
     // free(inst_table);
     // free(label_table);
