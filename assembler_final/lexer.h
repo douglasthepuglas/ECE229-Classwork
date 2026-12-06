@@ -78,7 +78,11 @@ typedef struct {
 // Void because directives take string or value args
 typedef void * directive_arg;
 
+// typedef struct {
+//     uint8_t *memory_array;
+//     uint16_t program_counter;
 
+// } out_file_buffer;
 
 // Assembler directives. Will be supported later.
 typedef struct {
@@ -114,5 +118,7 @@ int get_opcode(instruction *instruction_buffer);
 uint8_t get_instruction_size(address_mode mode);
 
 bool write_instruction(instruction *in_instruction, int inst_value, FILE *out_file);
+
+void program_failure(FILE *dest_file, char *file_name);
 
 #endif

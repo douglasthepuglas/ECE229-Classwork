@@ -6,16 +6,14 @@ TEST:
 
 
 
-    lda #%00101100 ; oiowihrkj
+    lda #$ff ; oiowihrkj
     LDA $01
-    LDA %000000010,X
+    LDA %000000010,
 
     LDA $4312
 
     LDA 501,X
     LDA 600,y
 
-    LDA ($0007)
-
-    LDA (%00001000,X)
+    LDA (%00001000,x)
                     

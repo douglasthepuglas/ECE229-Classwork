@@ -12,7 +12,7 @@
 int main(int argc, char *argv[]) {
     // Error?
     if (argc != 3) {
-        printf("%s: Usage: assembler input_file output_file \n\n", argv[0]);
+        printf("%s: Usage: assembler [input_file] [output_file_name] [file_size_bytes]\n\n", argv[0]);
         exit(EXIT_FAILURE);
     }
 
@@ -70,6 +70,7 @@ int main(int argc, char *argv[]) {
     char *cursor = malloc(file_size * sizeof(char) + 1); // File buffer. yay
     if (cursor == NULL) {
         printf("Error: Could not allocate memory.\n");
+        program_failure(dest, argv[2]);
         exit(EXIT_FAILURE);
     }
 
@@ -114,7 +115,6 @@ int main(int argc, char *argv[]) {
     while (1) {
         // This is done before the line is stripped
         printf("Line number top: [%d]\n", line_number);
-        // instruction_type type_flag;
 
         if (cursor == NULL || *cursor == '\0') {
             printf("Cursor is bleh.\n");
@@ -126,6 +126,7 @@ int main(int argc, char *argv[]) {
             cursor = extract_string(cursor, buffer, MAX_COM_LEN);
             if (cursor == NULL) {
                 printf("Error: line %d, Argument too long.\n", line_number);
+                program_failure(dest, argv[2]);
                 break;
             }
 
@@ -140,7 +141,8 @@ int main(int argc, char *argv[]) {
                 int char_overflow = snprintf(label_name_buffer, MAX_COM_LEN, "%s", buffer);
                 if (char_overflow > MAX_COM_LEN - 1) {
                     printf("Error: Line %d: Label name cannot exceed %d characters.\n", line_number, MAX_COM_LEN);
-                    exit(EXIT_FAILURE);
+                    program_failure(dest, argv[2]);
+                    break;
                 }
 
                 // . . . then check if it exists.  
@@ -205,6 +207,7 @@ int main(int argc, char *argv[]) {
                 cursor = extract_string(cursor, instruction_buffer -> mnemonic, MNEM_LEN);
                 if (cursor == NULL) {
                     printf("Error: Line %d", line_number);
+                    program_failure(dest, argv[2]);
                     break;
                 }
 
@@ -215,6 +218,7 @@ int main(int argc, char *argv[]) {
                 int inst_opcode = get_opcode(instruction_buffer);
                 if (inst_opcode < 0) {
                     printf("Error: line %d: invalid instruction\n\n", line_number);
+                    program_failure(dest, argv[2]);
                     break;
                 }
 
@@ -223,6 +227,7 @@ int main(int argc, char *argv[]) {
                 int inst_value = extract_value(cursor, new_cursor, value_base); // may change this wording
                 if (inst_value < 0) {
                     printf("Error: line %d: invalid instruction\n\n", line_number);
+                    program_failure(dest, argv[2]);
                     break;
                 }
 
@@ -230,6 +235,7 @@ int main(int argc, char *argv[]) {
                 if (inst_written_flag == false) {
                     printf("Error: Line %d: Instruction failed to write. " // . . .
                            "Not indicative of valid instruction, odd error.\n\n", line_number);
+                    program_failure(dest, argv[2]);
                     break;
                 }
 
@@ -249,7 +255,6 @@ int main(int argc, char *argv[]) {
     free(program);
     free(label_table);
     free(symbol_table);
-    fclose(dest);
 
     return 0;
 }

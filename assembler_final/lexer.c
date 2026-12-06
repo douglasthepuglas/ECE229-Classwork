@@ -116,6 +116,7 @@ int check_table(char *in_name, label *table, int table_size) {
 int extract_value(char *cursor, char **new_cursor, base *output_base) {
     if (cursor == NULL) {
         printf("died at top extract_value.\n\n"); 
+        return -1;
     }
 
     char *tmp_cursor = cursor; 
@@ -182,7 +183,7 @@ char *determine_address_mode(char *cursor, instruction *instruction_buffer) {
     }
 
     // Check if immediate
-    if (*cursor == '#') {
+    if (*cursor == '#' && (extract_value(cursor + 1, &temp_cursor, &argument_base) <= 0xFF)) {
         instruction_buffer -> mode = MODE_IMM;
         ++cursor;
         return cursor;
@@ -203,13 +204,13 @@ char *determine_address_mode(char *cursor, instruction *instruction_buffer) {
 
         // cursor here can only be on a ',' or ')' unless error
         // If comma, address mode can only be indirect x (i.e. ($00,x) )
-        if (*temp_cursor == ',') { 
+        if (*temp_cursor == ',' && toupper(temp_cursor[1]) == 'X' && temp_cursor[2] == ')') { 
             instruction_buffer -> mode = MODE_INDX;
             return cursor;
         }
 
         // Likewise, must be indirect y if '0' (i.e. ($00),y )
-        if (*temp_cursor == ')') {
+        if (*temp_cursor == ')' && temp_cursor[1] == ',' && toupper(temp_cursor[2]) == 'Y') {
             instruction_buffer -> mode = MODE_INDY;
             return cursor;
         }
@@ -328,7 +329,13 @@ bool write_instruction(instruction *in_instruction, int inst_value, FILE *out_fi
         }
     }
 
-    return true;
+    return true; 
+}
+
+void program_failure(FILE *dest_file, char *file_name) {
+    fclose(dest_file);
+    remove(file_name);
+    printf("\"%s\" deleted.\n\n", file_name);
 }
 
 // uint16_t 

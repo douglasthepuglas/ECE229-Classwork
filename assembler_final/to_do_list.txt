@@ -2,11 +2,11 @@ List of things to do at some point in order of precedence:
 *No numbers because dynamic list. x finished items.
 
 
-    - Add checking logic for lines with proper indirect address modes.
-        i.e. LDA ($1234 
-        or   LDA ($1234,Y) etc.
-    - Refactor code for less nesting by making more functions.
     - Process jsr.
+    - Refactor code for less nesting by making more functions.
     x Check current label table before saving new entry.
     x Implement output logic.
+    x Add checking logic for lines with proper indirect address modes.
+        i.e. LDA ($1234 
+        or   LDA ($1234,Y) etc.
 
