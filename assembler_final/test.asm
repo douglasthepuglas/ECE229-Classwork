@@ -6,11 +6,11 @@ TEST:
 
 
 
-    LDA #$00
+    lda #%00101100 ; oiowihrkj
     LDA $01
     LDA %000000010,X
-    LDA 3,Y
-    LDA 400
+
+    LDA $4312
 
     LDA 501,X
     LDA 600,y
@@ -18,4 +18,4 @@ TEST:
     LDA ($0007)
 
     LDA (%00001000,X)
-    LDA                    
+                    

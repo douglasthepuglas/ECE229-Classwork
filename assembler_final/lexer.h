@@ -1,10 +1,11 @@
 // Hold global definitions for use in the project
 
-#ifndef PARSER_H
-#define PARSER_H
+#ifndef LEXER_H
+#define LEXER_H
 
 #include <stdio.h>
 #include <stdint.h>
+#include <stdbool.h>
 
 #define MAX_COM_LEN 26  // Common longest length a label, symbol, or
                         // assembler directive name string can have 
@@ -98,7 +99,7 @@ char *find(char *cursor, find_type mode);
 
 char *strip(char *cursor);
 
-int check_label_table(char *label_name, label *table, int table_size);
+int check_table(char *in_name, label *table, int table_size);
 
 char *extract_string(char *cursor, char *buffer, int size_buffer);
 
@@ -111,5 +112,7 @@ int count_digits(char *cursor);
 int get_opcode(instruction *instruction_buffer);
 
 uint8_t get_instruction_size(address_mode mode);
+
+bool write_instruction(instruction *in_instruction, int inst_value, FILE *out_file);
 
 #endif

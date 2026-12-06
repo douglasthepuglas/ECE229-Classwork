@@ -6,9 +6,16 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#include <stdbool.h>
 #include "lexer.h"
 
 int main(int argc, char *argv[]) {
+    // Error?
+    if (argc != 3) {
+        printf("%s: Usage: assembler input_file output_file \n\n", argv[0]);
+        exit(EXIT_FAILURE);
+    }
+
     FILE *src;  // source .asm file
     FILE *dest; // destination .bin
 
@@ -23,9 +30,7 @@ int main(int argc, char *argv[]) {
     int     symbols_max  = 50; 
     int     labels_max   = 50;
     symbol *symbol_table = malloc(symbols_max * sizeof(symbol));
-    symbol  symbol_buffer;
     label  *label_table  = malloc(labels_max * sizeof(label));
-    label   label_buffer;
     int     num_symbols  = 0; // keep track of numbers of each to know when full
     int     num_labels   = 0; // (cont) and indices in list
 
@@ -42,11 +47,6 @@ int main(int argc, char *argv[]) {
 
     base value_base_buffer;
     base *value_base = &value_base_buffer;
-
-    // Error?
-    if (argc == 1) {
-        printf("%s: missing file.\n", argv[0]);
-    }
 
     src = fopen(argv[1], "r");
     if (src == NULL) {
@@ -114,7 +114,7 @@ int main(int argc, char *argv[]) {
     while (1) {
         // This is done before the line is stripped
         printf("Line number top: [%d]\n", line_number);
-        instruction_type type_flag;
+        // instruction_type type_flag;
 
         if (cursor == NULL || *cursor == '\0') {
             printf("Cursor is bleh.\n");
@@ -133,32 +133,34 @@ int main(int argc, char *argv[]) {
 
             // printf("Current buffer: %s\n", buffer);
             if (*cursor == ':') {
-                type_flag = LABEL;
+                // type_flag = LABEL;
+                char label_name_buffer[MAX_COM_LEN];
 
                 // Put label name into buffer . . . 
-                int char_overflow = snprintf(label_buffer.name, //...
-                                    MAX_COM_LEN, "%s", buffer);
-                // printf("Overflow value: [%d]\n", char_overflow); 
-                // printf("Buffer: [%s]\n", buffer);
+                int char_overflow = snprintf(label_name_buffer, MAX_COM_LEN, "%s", buffer);
                 if (char_overflow > MAX_COM_LEN - 1) {
                     printf("Error: Line %d: Label name cannot exceed %d characters.\n", line_number, MAX_COM_LEN);
                     exit(EXIT_FAILURE);
                 }
 
                 // . . . then check if it exists.  
-                int existing_label_location = check_label_table(&label_buffer.name, label_table, labels_max);
-                // if () {
-
-                // }
+                int existing_label_location = check_table(label_name_buffer, label_table, labels_max);
                 
                 // . . . If not, put in table at new entry
-                label_table[num_labels].location = program_counter;
-                ++num_labels;
-
-                // label table [n] or symbol table [n] and location populated. This section is done
+                if (existing_label_location == -1) {
+                    label_table[num_labels].location = program_counter;
+                    ++num_labels;
+                }
+                
+                // label table [n] or symbol table [n] and location populated.
+                // Program falls through to the end of the loop and continues 
+                // from here.
+                // There is an opportunity to optimize this for readibility
+                // without excessive nesting with more functions, but I need
+                // to get this done first, so that's later.
 
             } else {
-                type_flag = VALUE;
+                // type_flag = VALUE;
                 // cursor = determine_address_mode(cursor, instruction_buffer);
                 if (cursor == NULL) {
                     printf("Error: Line %d. Invalid address mode.\n\n", line_number);
@@ -180,21 +182,23 @@ int main(int argc, char *argv[]) {
                 } // Valid value recieved, safe to recast
                 uint16_t extracted_value = (uint16_t)pre_val_extracted;
                 
-                // Put symbol name into table
-                int char_overflow = snprintf(symbol_table[num_symbols].name, //...
-                                    MAX_COM_LEN, "%s", buffer);
+                // Put symbol into table
+                int char_overflow = snprintf(symbol_table[num_symbols].name, MAX_COM_LEN, "%s", buffer);
                 if (char_overflow > MAX_COM_LEN - 1) {
                     printf("Error: Line %d: Symbol name cannot exceed %d characters.\n", line_number, MAX_COM_LEN);
                     exit(EXIT_FAILURE);
-                }                
+                }
+                symbol_table[num_symbols].value = extracted_value;
+
+                ++num_symbols;
             }
 
             cursor = find(cursor, LINE);
             ++line_number;
 
 
-        } else {    // Line must have an opcode or line is blank. 
-                    // Opcode must be indented one space or tab
+        } else {  // Line must have an opcode or line is blank. 
+                  // Opcode must be indented at lest one space or tab
             cursor = strip(cursor);
             if (isalpha(*cursor)) {
                 instruction_buffer -> line_number = line_number;
@@ -215,8 +219,19 @@ int main(int argc, char *argv[]) {
                 }
 
                 instruction_buffer -> opcode = (uint8_t)inst_opcode;
-                printf("Found opcode: %X\n", instruction_buffer -> opcode);
-                int inst_value  = extract_value(cursor, new_cursor, value_base); // may change this wording
+                // printf("Found opcode: %X\n", instruction_buffer -> opcode);
+                int inst_value = extract_value(cursor, new_cursor, value_base); // may change this wording
+                if (inst_value < 0) {
+                    printf("Error: line %d: invalid instruction\n\n", line_number);
+                    break;
+                }
+
+                bool inst_written_flag = write_instruction(instruction_buffer, inst_value, dest);
+                if (inst_written_flag == false) {
+                    printf("Error: Line %d: Instruction failed to write. " // . . .
+                           "Not indicative of valid instruction, odd error.\n\n", line_number);
+                    break;
+                }
 
                 ++line_number;
                 cursor = find(cursor, LINE);
@@ -231,10 +246,10 @@ int main(int argc, char *argv[]) {
     }
 
 /* Clean up memory ==================================================== */
-    // free(program);
-    // free(inst_table);
-    // free(label_table);
-    // free(symbol_table);
+    free(program);
+    free(label_table);
+    free(symbol_table);
+    fclose(dest);
 
     return 0;
 }
