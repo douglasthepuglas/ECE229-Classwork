@@ -28,7 +28,7 @@ typedef enum {
     MODE_INDX,  // pre-inc indirect x   ($00,x)   Worse DirectX?? Michaelsoft Binboes?
     MODE_INDY,  // post-inc indirect y  ($00),y
     MODE_IMP,   // no operand
-    MODE_ERROR
+    MODE_ERROR  // may not be used.
 } address_mode;
 
 typedef enum {
@@ -78,6 +78,7 @@ typedef struct {
 typedef void * directive_arg;
 
 
+
 // Assembler directives. Will be supported later.
 typedef struct {
     char direc_name[MAX_COM_LEN];
@@ -97,6 +98,8 @@ char *find(char *cursor, find_type mode);
 
 char *strip(char *cursor);
 
+int check_label_table(char *label_name, label *table, int table_size);
+
 char *extract_string(char *cursor, char *buffer, int size_buffer);
 
 char *determine_address_mode(char *cursor, instruction *instruction_buffer);
@@ -104,5 +107,9 @@ char *determine_address_mode(char *cursor, instruction *instruction_buffer);
 int extract_value(char *cursor, char **new_cursor, base *output_base);
 
 int count_digits(char *cursor);
+
+int get_opcode(instruction *instruction_buffer);
+
+uint8_t get_instruction_size(address_mode mode);
 
 #endif

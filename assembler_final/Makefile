@@ -7,15 +7,15 @@ else
     CFLAGS += -O2 -DNDEBUG
 endif
 
-assembler: main.o parser.o
-	$(CC) $(CFLAGS) main.o parser.o -o assembler
+assembler: main.o lexer.o
+	$(CC) $(CFLAGS) main.o lexer.o -o assembler
 
-main.o: main.c parser.h
+main.o: main.c lexer.h
 	$(CC) $(CFLAGS) -c main.c   -o main.o
 
-parser.o: parser.c parser.h
-	$(CC) $(CFLAGS) -c parser.c -o parser.o
+lexer.o: lexer.c lexer.h
+	$(CC) $(CFLAGS) -c lexer.c -o lexer.o
 
 clean:
-	rm -f assembler main.o parser.o
+	rm -f assembler main.o lexer.o
 

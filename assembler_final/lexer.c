@@ -1,6 +1,6 @@
 // Common functions
 
-#include "parser.h"
+#include "lexer.h"
 #include <stdio.h>
 #include <ctype.h>
 #include <string.h>
@@ -12,15 +12,19 @@ const instruction inst_table[] = {
     {.mnemonic = "LDA", .mode = MODE_IMM,  .opcode = 0xA9},
     {.mnemonic = "LDA", .mode = MODE_ZP,   .opcode = 0xA5},
     {.mnemonic = "LDA", .mode = MODE_ZPX,  .opcode = 0xB5},
+    // {.mnemonic = "LDA", .mode = MODE_ZPY,  .opcode = 0x00},
     {.mnemonic = "LDA", .mode = MODE_ABS,  .opcode = 0xAD},
     {.mnemonic = "LDA", .mode = MODE_ABSX, .opcode = 0XBD},
     {.mnemonic = "LDA", .mode = MODE_ABSY, .opcode = 0XB9},
     {.mnemonic = "LDA", .mode = MODE_INDX, .opcode = 0xA1},
+    // {.mnemonic = "LDA", .mode = MODE_INDY, .opcode = 0xFE},
+    {.mnemonic = "LDA", .mode = MODE_IMP, .opcode = 0xFE},   
 
 // Further values are placeholders until modified for more instructions
 //    instruction{.mnemonic = "LDA", .mode = MODE_IMM, .opcode = 0xA9},
 //    instruction{.mnemonic = "LDA", .mode = MODE_IMM, .opcode = 0xA9},
 //    instruction{.mnemonic = "LDA", .mode = MODE_IMM, .opcode = 0xA9},
+    {.mnemonic = '\0', .mode = 0, .opcode = 0} // terminator
 };
 
 char *find(char *_cursor, find_type mode) {
@@ -90,10 +94,28 @@ int count_digits(char *cursor) {
     return count;
 }
 
+int check_label_table(char *label_name, label *table, int table_size) {
+    // Outputs program counter location to be cast to uint16_t
+    // or -1 if not found.
+    int location = -1; // Default if not found; saves logic later
+    for (int i = 0; i < table_size; ++i) {
+        if (table[i].name == NULL) {
+            break;
+        }
+
+        if (strstr(table[i].name, label_name)) {
+            return table[i].location; // implicit cast uint16_t to int
+        }
+    }
+    
+    return -1;
+}
+
 int extract_value(char *cursor, char **new_cursor, base *output_base) {
     if (cursor == NULL) {
         printf("died at top extract val.\n\n"); 
     }
+
     char *tmp_cursor = cursor; 
     bool prefix = false;
 
@@ -138,7 +160,7 @@ int extract_value(char *cursor, char **new_cursor, base *output_base) {
         return -1;
     }
 
-    *new_cursor = (cursor + count + 1);
+    *new_cursor = (cursor + count + prefix);
 
     return (val_extracted);
 }
@@ -240,6 +262,42 @@ char *determine_address_mode(char *cursor, instruction *instruction_buffer) {
     return cursor;
     // Failsafe return error if program somehow reaches here.
     return NULL;
+}
+
+int get_opcode(instruction *instruction_buffer) {
+    int i = 0;
+    printf("Line number at get_opcode: [%d]\n", instruction_buffer->line_number);
+    while (*inst_table[i].mnemonic != '\0') {
+        if (strstr(inst_table[i].mnemonic, instruction_buffer -> mnemonic) //...
+          && inst_table[i].mode == instruction_buffer -> mode) {
+        return inst_table[i].opcode;
+        }
+
+        ++i;
+    }
+    return -1; // Error.
+}
+
+uint8_t get_instruction_size(address_mode mode) {
+    // I discovered this structure and got very excited.
+    switch (mode) {
+        case MODE_IMP:
+            return 1;
+        case MODE_IMM:
+        case MODE_ZP:
+        case MODE_ZPX:
+        case MODE_ZPY:
+        case MODE_INDX:
+        case MODE_INDY:
+            return 2;
+        case MODE_ABS:
+        case MODE_ABSX:
+        case MODE_ABSY:
+        case MODE_IND:
+            return 3;
+        default: 
+            return 0;
+    }
 }
 
 // uint16_t 

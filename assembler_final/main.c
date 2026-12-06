@@ -6,11 +6,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
-#include "parser.h"
+#include "lexer.h"
 
 int main(int argc, char *argv[]) {
     FILE *src;  // source .asm file
-    //FILE *dest; // destination .bin
+    FILE *dest; // destination .bin
 
     // Pointer to program start declared later as const; MUST HOLD ONTO THIS
     long     file_size;
@@ -23,11 +23,20 @@ int main(int argc, char *argv[]) {
     int     symbols_max  = 50; 
     int     labels_max   = 50;
     symbol *symbol_table = malloc(symbols_max * sizeof(symbol));
+    symbol  symbol_buffer;
     label  *label_table  = malloc(labels_max * sizeof(label));
+    label   label_buffer;
     int     num_symbols  = 0; // keep track of numbers of each to know when full
     int     num_labels   = 0; // (cont) and indices in list
 
-    // Working instruction buffer to be passed as po
+    // Use empty location entries in label table or  
+    // first char of symbol name strings to hold null/'\0' as 
+    // terminators for later functions.
+    for (int i = 0; i < symbols_max; ++i) {
+        symbol_table[i].name[0] = '\0';
+    }
+
+    // Working instruction buffer to be passed as pointer
     instruction instruction_buffer_location;
     instruction *instruction_buffer = &instruction_buffer_location;
 
@@ -45,10 +54,18 @@ int main(int argc, char *argv[]) {
         exit(EXIT_FAILURE);
     }
 
-    // NO FILE OPERATIONS IN MY CODE! I HATE THEM, so into buffer the file goes.
+    dest = fopen(argv[2], "wb+");
+    if (dest == NULL) {
+        printf("Could not create file \"%s\"\n", argv[2]);
+        exit(EXIT_FAILURE);
+    }
+
+    // NO FILE OPERATIONS IN MY CODE (at least for reading)! 
+    // I HATE THEM, so into buffer the file goes.
     fseek(src, 0L, SEEK_END);
     file_size = ftell(src);
     rewind(src);
+
 
     char *cursor = malloc(file_size * sizeof(char) + 1); // File buffer. yay
     if (cursor == NULL) {
@@ -96,14 +113,13 @@ int main(int argc, char *argv[]) {
     // Finally, the main loop
     while (1) {
         // This is done before the line is stripped
-        // printf("Line number: [%d]\n", line_number);
+        printf("Line number top: [%d]\n", line_number);
         instruction_type type_flag;
 
         if (cursor == NULL || *cursor == '\0') {
             printf("Cursor is bleh.\n");
             break;
         }
-        // printf("top of loop, cursor: [%c]\n", *cursor);
 
         // First check: is the first char in this line a label or symbol
         if (isalpha(*cursor)) {
@@ -119,8 +135,8 @@ int main(int argc, char *argv[]) {
             if (*cursor == ':') {
                 type_flag = LABEL;
 
-                // Put label name into table
-                int char_overflow = snprintf(label_table[num_labels].name, //...
+                // Put label name into buffer . . . 
+                int char_overflow = snprintf(label_buffer.name, //...
                                     MAX_COM_LEN, "%s", buffer);
                 // printf("Overflow value: [%d]\n", char_overflow); 
                 // printf("Buffer: [%s]\n", buffer);
@@ -129,9 +145,16 @@ int main(int argc, char *argv[]) {
                     exit(EXIT_FAILURE);
                 }
 
+                // . . . then check if it exists.  
+                int existing_label_location = check_label_table(&label_buffer.name, label_table, labels_max);
+                // if () {
+
+                // }
+                
+                // . . . If not, put in table at new entry
                 label_table[num_labels].location = program_counter;
-                ++program_counter;  
                 ++num_labels;
+
                 // label table [n] or symbol table [n] and location populated. This section is done
 
             } else {
@@ -140,12 +163,13 @@ int main(int argc, char *argv[]) {
                 if (cursor == NULL) {
                     printf("Error: Line %d. Invalid address mode.\n\n", line_number);
                 }
+
                 cursor = strip(cursor);
                 ++cursor;
                 cursor = strip(cursor);
                 char *next;
                 char **new_cursor = &next; // Passed to function so function can 
-                                               // return more than one value
+                                           // return more than one value
 
                 // extract_value returns -1 if error, so catch that with int,
                 // then recast to uint16_t
@@ -168,6 +192,7 @@ int main(int argc, char *argv[]) {
             cursor = find(cursor, LINE);
             ++line_number;
 
+
         } else {    // Line must have an opcode or line is blank. 
                     // Opcode must be indented one space or tab
             cursor = strip(cursor);
@@ -183,14 +208,26 @@ int main(int argc, char *argv[]) {
                 char **new_cursor = &next;
                 cursor = strip(cursor);
                 cursor = determine_address_mode(cursor, instruction_buffer);
-                int tmp = extract_value(cursor, new_cursor, value_base); // may change this wording
-                ++line_number;;
+                int inst_opcode = get_opcode(instruction_buffer);
+                if (inst_opcode < 0) {
+                    printf("Error: line %d: invalid instruction\n\n", line_number);
+                    break;
+                }
+
+                instruction_buffer -> opcode = (uint8_t)inst_opcode;
+                printf("Found opcode: %X\n", instruction_buffer -> opcode);
+                int inst_value  = extract_value(cursor, new_cursor, value_base); // may change this wording
+
+                ++line_number;
+                cursor = find(cursor, LINE);
+                program_counter += get_instruction_size(instruction_buffer -> mode);
 
             } else { // line is blank or a comment. Move past
                 cursor = find(cursor, LINE);
                 ++line_number;
             }
         }
+        printf("Program Counter after line read: %x\n\n", program_counter);
     }
 
 /* Clean up memory ==================================================== */

@@ -1,0 +1,10 @@
+List of things to do at some point in order of precedence:
+*No numbers because dynamic list. "Comment out" finished items.
+
+    - Check current label table before saving new entry.
+    - Implement output logic
+    - Add checking logic for lines with proper indirect address modes
+        i.e. LDA ($1234 
+        or   LDA ($1234,Y) etc.
+
+
